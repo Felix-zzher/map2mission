@@ -1,0 +1,89 @@
+{
+  "id": "zhangjiang_demo",
+  "name": "Zhangjiang Science City Demo",
+  "base": {
+    "id": "base-001",
+    "name": "配送中心",
+    "lng": 121.6000,
+    "lat": 31.2000,
+    "node_id": "n00"
+  },
+  "delivery_points": [
+    {
+      "id": "dp-001",
+      "name": "A栋",
+      "lng": 121.6015,
+      "lat": 31.2000,
+      "node_id": "n03"
+    },
+    {
+      "id": "dp-002",
+      "name": "B栋",
+      "lng": 121.6010,
+      "lat": 31.2005,
+      "node_id": "n12"
+    },
+    {
+      "id": "dp-003",
+      "name": "C栋",
+      "lng": 121.6010,
+      "lat": 31.2010,
+      "node_id": "n22"
+    }
+  ],
+  "road_nodes": [
+    {"id": "n00", "lng": 121.6000, "lat": 31.2000},
+    {"id": "n01", "lng": 121.6005, "lat": 31.2000},
+    {"id": "n02", "lng": 121.6010, "lat": 31.2000},
+    {"id": "n03", "lng": 121.6015, "lat": 31.2000},
+    {"id": "n10", "lng": 121.6000, "lat": 31.2005},
+    {"id": "n11", "lng": 121.6005, "lat": 31.2005},
+    {"id": "n12", "lng": 121.6010, "lat": 31.2005},
+    {"id": "n13", "lng": 121.6015, "lat": 31.2005},
+    {"id": "n20", "lng": 121.6000, "lat": 31.2010},
+    {"id": "n21", "lng": 121.6005, "lat": 31.2010},
+    {"id": "n22", "lng": 121.6010, "lat": 31.2010},
+    {"id": "n23", "lng": 121.6015, "lat": 31.2010}
+  ],
+  "road_edges": [
+    {"from_node": "n00", "to_node": "n01"},
+    {"from_node": "n01", "to_node": "n02"},
+    {"from_node": "n02", "to_node": "n03"},
+    {"from_node": "n10", "to_node": "n11"},
+    {"from_node": "n11", "to_node": "n12"},
+    {"from_node": "n12", "to_node": "n13"},
+    {"from_node": "n20", "to_node": "n21"},
+    {"from_node": "n21", "to_node": "n22"},
+    {"from_node": "n22", "to_node": "n23"},
+    {"from_node": "n00", "to_node": "n10"},
+    {"from_node": "n10", "to_node": "n20"},
+    {"from_node": "n01", "to_node": "n11"},
+    {"from_node": "n11", "to_node": "n21"},
+    {"from_node": "n02", "to_node": "n12"},
+    {"from_node": "n12", "to_node": "n22"},
+    {"from_node": "n03", "to_node": "n13"},
+    {"from_node": "n13", "to_node": "n23"}
+  ],
+  "constraints": [
+    {
+      "id": "c-construction",
+      "type": "RESTRICTED",
+      "polygon": [
+        [121.6006, 31.1999],
+        [121.6009, 31.1999],
+        [121.6009, 31.2001],
+        [121.6006, 31.2001]
+      ]
+    },
+    {
+      "id": "c-risk",
+      "type": "RISK",
+      "polygon": [
+        [121.6001, 31.2004],
+        [121.6004, 31.2004],
+        [121.6004, 31.2006],
+        [121.6001, 31.2006]
+      ]
+    }
+  ]
+}

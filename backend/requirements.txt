@@ -4,3 +4,5 @@ pydantic
 networkx
 shapely
 pytest
+httpx
+python-dotenv

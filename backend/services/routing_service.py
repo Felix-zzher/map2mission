@@ -1,3 +1,4 @@
+from backend.services.scenario_builder import build_scenario_from_amap
 from backend.models.scenario import Scenario
 from backend.models.mission import MissionRequest
 from backend.models.route import RouteResult
@@ -49,3 +50,17 @@ def plan_mission(scenario: Scenario, mission: MissionRequest) -> RouteResult:
         total_cost=round(total_cost, 2),
         warnings=warnings,
     )
+
+def plan_dynamic_mission(keyword: str) -> RouteResult:
+    # 动态生成场景
+    scenario = build_scenario_from_amap(keyword)
+    
+    # 自动按顺序访问所有配送点
+    delivery_order = [dp.id for dp in scenario.delivery_points]
+    
+    mission = MissionRequest(
+        scenario_id=scenario.id,
+        delivery_order=delivery_order
+    )
+    
+    return plan_mission(scenario, mission)

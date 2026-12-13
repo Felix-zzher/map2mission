@@ -9,14 +9,7 @@ import traceback
 
 router = APIRouter()
 
-@router.post("/missions/plan", response_model=RouteResult)
-def plan(mission: MissionRequest):
-    try:
-        scenario = load_scenario(mission.scenario_id)
-    except FileNotFoundError:
-        raise HTTPException(status_code=404, detail="Scenario not found")
-    return plan_mission(scenario, mission)
-
+# 1. 基础规划接口（保留）
 @router.get("/missions/plan_dynamic", response_model=RouteResult)
 def plan_dynamic(keyword: str = "张江人工智能岛"):
     try:
@@ -25,16 +18,22 @@ def plan_dynamic(keyword: str = "张江人工智能岛"):
         traceback.print_exc()
         raise HTTPException(status_code=400, detail=str(e))
 
-@router.post("/missions/parse")
-def parse_text(request: TextRequest):
+# 2. LLM 自然语言解析并直接规划 (新增：一站式 AI 接口)
+@router.post("/missions/ai_plan", response_model=RouteResult)
+def ai_plan(request: TextRequest):
     try:
         provider = LLMProvider()
-        mission_json = provider.parse_mission_intent(request.text)
-        return mission_json
+        # 让 LLM 提取文本里的核心地点词
+        keyword = provider.extract_poi_keyword(request.text)
+        print(f"LLM 提取到的搜索关键词: {keyword}")
+        
+        # 拿着关键词去高德规划
+        return plan_dynamic_mission(keyword)
     except Exception as e:
         traceback.print_exc()
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=400, detail=str(e))
 
+# 3. 重规划接口
 @router.post("/missions/replan", response_model=RouteResult)
 def replan(req: ReplanRequest):
     try:
@@ -49,6 +48,5 @@ def replan(req: ReplanRequest):
         mission = MissionRequest(scenario_id=scenario.id, delivery_order=delivery_order)
         return plan_mission(scenario, mission)
     except Exception as e:
-        # 这行会在你的后端终端里打印出红色的详细报错
         traceback.print_exc()
         raise HTTPException(status_code=400, detail=str(e))

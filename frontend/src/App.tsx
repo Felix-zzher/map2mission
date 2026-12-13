@@ -4,7 +4,9 @@ import './App.css';
 function App() {
   const mapRef = useRef<HTMLDivElement>(null);
   const mapInstance = useRef<any>(null);
-  const [keyword, setKeyword] = useState("咖啡");
+  
+  const [textPrompt, setTextPrompt] = useState("帮我找几家星巴克，我要去送快递");
+  const [keyword, setKeyword] = useState("咖啡"); // 保持用于重规划
   const [loading, setLoading] = useState(false);
   const [routeData, setRouteData] = useState<any>(null);
 
@@ -38,14 +40,12 @@ function App() {
 
     new window.AMap.Marker({
       position: startCoord,
-      title: "起点",
       icon: new window.AMap.Icon({ size: new window.AMap.Size(24, 34), image: '//a.amap.com/jsapi_demos/static/demo-center/icons/poi-marker-red.png' }),
       label: { content: "起点", direction: 'top' }
     }).setMap(map);
 
     new window.AMap.Marker({
       position: endCoord,
-      title: "终点",
       icon: new window.AMap.Icon({ size: new window.AMap.Size(24, 34), image: '//a.amap.com/jsapi_demos/static/demo-center/icons/poi-marker-default.png' }),
       label: { content: "终点", direction: 'top' }
     }).setMap(map);
@@ -53,11 +53,15 @@ function App() {
     map.setFitView();
   };
 
-  const handlePlan = async () => {
+  const handleAIPlan = async () => {
     if (!mapInstance.current) return;
     setLoading(true);
     try {
-      const res = await fetch(`http://localhost:8000/api/missions/plan_dynamic?keyword=${keyword}`);
+      const res = await fetch(`http://localhost:8000/api/missions/ai_plan`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text: textPrompt })
+      });
       
       if (!res.ok) {
         const errData = await res.json();
@@ -68,12 +72,17 @@ function App() {
       if (data.geometry && data.geometry.length > 0) {
         mapInstance.current.clearMap(); 
         setRouteData(data);
+        // 简单处理：如果用户输入了星巴克，就把 keyword 存下来供后面的重规划用
+        if (textPrompt.includes("星巴克")) setKeyword("星巴克");
+        else if (textPrompt.includes("医院")) setKeyword("医院");
+        else if (textPrompt.includes("商场")) setKeyword("商场");
+        
         renderRoute(data.geometry, "#3366FF");
       } else {
         alert("后端没有报错，但返回的路径为空。");
       }
     } catch (error: any) {
-      alert(`❌ 生成路线失败: ${error.message}`);
+      alert(`❌ AI 规划失败: ${error.message}`);
     } finally {
       setLoading(false);
     }
@@ -84,11 +93,8 @@ function App() {
     setLoading(true);
 
     try {
-      // 取 1/3 处的点，避开刚好盖住 n_dp1 终点
       const midIndex = Math.floor(routeData.geometry.length * 0.33);
       const center = routeData.geometry[midIndex];
-      
-      // 红框改小（约 20米宽），只盖住主路，放辅路一条生路
       const delta = 0.0001; 
       const closedPolygon = [
         [center[0] - delta, center[1] - delta],
@@ -106,13 +112,9 @@ function App() {
         })
       });
       
-      if (!res.ok) {
-        const errData = await res.json();
-        throw new Error(errData.detail || "未知后端错误");
-      }
+      if (!res.ok) throw new Error("重规划失败");
       
       const data = await res.json();
-      
       if (data.geometry && data.geometry.length > 0) {
         mapInstance.current.clearMap(); 
         renderRoute(data.geometry, "#00FF00");
@@ -128,11 +130,8 @@ function App() {
         
         setRouteData(data);
         alert("✅ 重新规划成功！路线已从辅路绕过红区。");
-      } else {
-        alert("⚠️ 真实路网中，终点被完全封死，无法规划新路线。");
       }
     } catch (error: any) {
-      console.error(error);
       alert(`❌ 重规划失败: ${error.message}`);
     } finally {
       setLoading(false);
@@ -143,15 +142,20 @@ function App() {
     <div className="app-container">
       <div className="sidebar">
         <h2>Map2Mission</h2>
-        <p className="subtitle">空间任务编排与部署验证</p>
+        <p className="subtitle">大模型驱动的空间任务编排</p>
         
         <div className="input-group">
-          <label>搜索真实高德 POI:</label>
-          <input type="text" value={keyword} onChange={(e) => setKeyword(e.target.value)} />
+          <label>输入自然语言任务（交给 LLM 解析）:</label>
+          <textarea 
+            value={textPrompt} 
+            onChange={(e) => setTextPrompt(e.target.value)} 
+            rows={3}
+            style={{ padding: '10px', borderRadius: '6px', background: '#2a2a40', color: 'white', border: '1px solid #555', outline: 'none', resize: 'none' }}
+          />
         </div>
 
-        <button onClick={handlePlan} disabled={loading || !keyword}>
-          {loading ? "计算中..." : "1. 生成真实导航路线"}
+        <button onClick={handleAIPlan} disabled={loading || !textPrompt}>
+          {loading ? "AI 解析与计算中..." : "1. AI 生成任务路线"}
         </button>
 
         <button 
@@ -159,14 +163,15 @@ function App() {
           disabled={loading}
           style={{ marginTop: '10px', background: '#ff4d4f', color: 'white' }}
         >
-          {loading ? "重规划中..." : "2. 模拟真实路段临时封闭"}
+          {loading ? "重规划中..." : "2. 模拟道路临时封闭"}
         </button>
 
         <div className="tips">
-          <p>💡 演示说明：</p>
-          <p>1. 基于高德底层真实路网规划蓝色路线。</p>
-          <p>2. 点击封路，在真实街道中心生成红区。</p>
-          <p>3. A* 算法在真实路网上计算绿色绕行路线。</p>
+          <p>💡 架构说明：</p>
+          <p>1. LLM 解析意图，提取 POI 关键词。</p>
+          <p>2. 高德 API 获取真实 POI 与路网。</p>
+          <p>3. 约束感知 A* 计算初始路径。</p>
+          <p>4. 突发封路，A* 自动绕行辅路。</p>
         </div>
       </div>
 

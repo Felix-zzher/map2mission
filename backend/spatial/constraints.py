@@ -11,7 +11,14 @@ COST_MULTIPLIER = {
 
 
 def build_zone_index(constraints):
-    return [(c.type, Polygon(c.polygon)) for c in constraints]
+    zones = []
+    for c in constraints:
+        # 兼容字典类型和对象类型
+        if isinstance(c, dict):
+            zones.append((c["type"], Polygon(c["polygon"])))
+        else:
+            zones.append((c.type, Polygon(c.polygon)))
+    return zones
 
 
 def point_penalty(lng: float, lat: float, zone_index) -> float:

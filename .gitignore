@@ -1,8 +1,28 @@
+# 环境变量与敏感信息
+.env
+.env.local
+.env.*.local
+frontend/.env
+
+# Python 缓存与虚拟环境
 __pycache__/
-*.pyc
+*.py[cod]
+*$py.class
 .venv/
 venv/
-.env
+ENV/
+
+# Node.js 与前端构建产物
 node_modules/
 dist/
+.vite/
+
+# 系统与编辑器文件
 .DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# 日志与测试缓存
+*.log
+.pytest_cache/

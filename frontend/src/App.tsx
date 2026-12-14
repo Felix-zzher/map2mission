@@ -1,12 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
 import './App.css';
 
+// 修复：自动判断本地环境or线上Render环境
+const API_BASE = import.meta.env.DEV ? 'http://localhost:8000' : '';
+
 function App() {
   const mapRef = useRef<HTMLDivElement>(null);
   const mapInstance = useRef<any>(null);
   
   const [textPrompt, setTextPrompt] = useState("帮我找几家星巴克，我要去送快递");
-  const [keyword, setKeyword] = useState("咖啡"); // 保持用于重规划
+  const [keyword, setKeyword] = useState("星巴克");
   const [loading, setLoading] = useState(false);
   const [routeData, setRouteData] = useState<any>(null);
 
@@ -57,7 +60,8 @@ function App() {
     if (!mapInstance.current) return;
     setLoading(true);
     try {
-      const res = await fetch(`http://localhost:8000/api/missions/ai_plan`, {
+      // 使用 API_BASE
+      const res = await fetch(`${API_BASE}/api/missions/ai_plan`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ text: textPrompt })
@@ -72,7 +76,7 @@ function App() {
       if (data.geometry && data.geometry.length > 0) {
         mapInstance.current.clearMap(); 
         setRouteData(data);
-        // 简单处理：如果用户输入了星巴克，就把 keyword 存下来供后面的重规划用
+        // 简单提取关键词用于重规划（根据你的大模型返回情况可调整）
         if (textPrompt.includes("星巴克")) setKeyword("星巴克");
         else if (textPrompt.includes("医院")) setKeyword("医院");
         else if (textPrompt.includes("商场")) setKeyword("商场");
@@ -103,7 +107,8 @@ function App() {
         [center[0] - delta, center[1] + delta]
       ];
 
-      const res = await fetch(`http://localhost:8000/api/missions/replan`, {
+      // 使用 API_BASE
+      const res = await fetch(`${API_BASE}/api/missions/replan`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

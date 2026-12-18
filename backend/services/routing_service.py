@@ -22,8 +22,10 @@ def _compute_distance_m(geometry):
     total = 0.0
     for i in range(len(geometry) - 1):
         total += _coord_distance(
-            geometry[i][0], geometry[i][1],
-            geometry[i + 1][0], geometry[i + 1][1]
+            geometry[i][0],
+            geometry[i][1],
+            geometry[i + 1][0],
+            geometry[i + 1][1],
         )
     return round(total, 2)
 
@@ -122,6 +124,26 @@ def plan_mission(
     )
 
 
+def plan_preset_mission() -> RouteResult:
+    """
+    离线场景预案：不调用高德 API，断网也能演示和重规划。
+    """
+    scenario = load_scenario("zhangjiang_demo")
+    delivery_order = [dp.id for dp in scenario.delivery_points]
+    mission = MissionRequest(
+        scenario_id=scenario.id,
+        delivery_order=delivery_order,
+    )
+    res = plan_mission(
+        scenario,
+        mission,
+        keyword="zhangjiang_demo_preset",
+        is_replanned=False,
+    )
+    res.warnings.append("当前为本地预置张江园区离线地图（未调用高德 API）。")
+    return res
+
+
 def plan_dynamic_mission(keyword: str, allow_fallback: bool = True) -> RouteResult:
     try:
         scenario = build_scenario_from_amap(keyword)
@@ -136,6 +158,11 @@ def plan_dynamic_mission(keyword: str, allow_fallback: bool = True) -> RouteResu
             scenario_id=scenario.id,
             delivery_order=["dp-001", "dp-002", "dp-003"],
         )
-        res = plan_mission(scenario, mission, keyword=keyword, is_replanned=False)
-        res.warnings.append(f"高德动态构建失败，已回退本地预置场景: {e}")
+        res = plan_mission(
+            scenario,
+            mission,
+            keyword="zhangjiang_demo_preset",
+            is_replanned=False,
+        )
+        res.warnings.append(f"高德动态构建失败，已回退本地张江预置场景: {e}")
         return res

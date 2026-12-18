@@ -29,7 +29,7 @@ function App() {
   const mapRef = useRef<HTMLDivElement>(null);
   const mapInstance = useRef<any>(null);
 
-  const [textPrompt, setTextPrompt] = useState('帮我找几家星巴克，我要去送快递');
+  const [textPrompt, setTextPrompt] = useState('帮我找张江科技园附近的星巴克，安排配送路线');
   const [loading, setLoading] = useState(false);
   const [originalData, setOriginalData] = useState<RouteData | null>(null);
   const [routeData, setRouteData] = useState<RouteData | null>(null);
@@ -39,14 +39,14 @@ function App() {
     if (!mapRef.current || mapInstance.current) return;
     const map = new window.AMap.Map(mapRef.current, {
       zoom: 14,
-      center: [121.60, 31.20],
+      center: [121.599, 31.204],
       viewMode: '3D',
       mapStyle: 'amap://styles/normal',
     });
     mapInstance.current = map;
   }, []);
 
-  const truncateName = (name: string, max = 12) => {
+  const truncateName = (name: string, max = 14) => {
     if (!name) return '';
     return name.length > max ? `${name.slice(0, max)}…` : name;
   };
@@ -91,17 +91,27 @@ function App() {
     map.add(routeLine);
     overlays.push(routeLine);
 
-    // 3. 封闭区域红框
+    // 3. 封闭区域红框（更醒目 + 标签）
     if (polygon && polygon.length > 2) {
       const closedArea = new window.AMap.Polygon({
         path: polygon,
         fillColor: '#ef4444',
-        fillOpacity: 0.38,
+        fillOpacity: 0.55,
         strokeColor: '#ef4444',
-        strokeWeight: 2,
+        strokeWeight: 3,
       });
       map.add(closedArea);
       overlays.push(closedArea);
+
+      const cx = polygon.reduce((sum, p) => sum + p[0], 0) / polygon.length;
+      const cy = polygon.reduce((sum, p) => sum + p[1], 0) / polygon.length;
+      const closedTag = new window.AMap.Marker({
+        position: [cx, cy],
+        content: `<div class="amap-tag tag-closed">临时封闭区 RESTRICTED</div>`,
+        offset: new window.AMap.Pixel(-68, -22),
+      });
+      map.add(closedTag);
+      overlays.push(closedTag);
     }
 
     // 4. 起点 / 终点 / 真实 POI 标签
@@ -110,8 +120,8 @@ function App() {
 
     const startMarker = new window.AMap.Marker({
       position: startCoord,
-      content: `<div class="amap-tag tag-start">配送中心 / 起终点</div>`,
-      offset: new window.AMap.Pixel(-52, -34),
+      content: `<div class="amap-tag tag-start">演示起点 / 返回点</div>`,
+      offset: new window.AMap.Pixel(-56, -34),
     });
     map.add(startMarker);
     overlays.push(startMarker);
@@ -122,8 +132,8 @@ function App() {
     if (distStartEnd > 0.00005) {
       const endMarker = new window.AMap.Marker({
         position: endCoord,
-        content: `<div class="amap-tag tag-end">终点</div>`,
-        offset: new window.AMap.Pixel(-18, -34),
+        content: `<div class="amap-tag tag-end">返回终点</div>`,
+        offset: new window.AMap.Pixel(-26, -34),
       });
       map.add(endMarker);
       overlays.push(endMarker);
@@ -135,10 +145,10 @@ function App() {
         .forEach((poi, idx) => {
           const poiMarker = new window.AMap.Marker({
             position: [poi.lng, poi.lat],
-            content: `<div class="amap-tag tag-poi">${idx + 1}. ${truncateName(
+            content: `<div class="amap-tag tag-poi">配送访问点 ${idx + 1}. ${truncateName(
               poi.name
             )}</div>`,
-            offset: new window.AMap.Pixel(-44, -28),
+            offset: new window.AMap.Pixel(-56, -28),
           });
           map.add(poiMarker);
           overlays.push(poiMarker);
@@ -193,7 +203,7 @@ function App() {
         throw new Error(errData.detail || '预置场景请求失败');
       }
       const data: RouteData = await res.json();
-      setTextPrompt('帮我找几家星巴克，我要去送快递');
+      setTextPrompt('张江科技园本地预置配送任务（离线）');
       setPlannedState(data);
     } catch (error: any) {
       alert(`预置场景失败: ${error.message}`);
@@ -217,7 +227,7 @@ function App() {
       const len = originalData.geometry.length;
       const idx = Math.max(1, Math.min(len - 2, Math.floor(len * 0.35)));
       const center = originalData.geometry[idx];
-      const delta = 0.00012;
+      const delta = 0.00015;
 
       const polygon = [
         [center[0] - delta, center[1] - delta],
@@ -226,7 +236,7 @@ function App() {
         [center[0] - delta, center[1] + delta],
       ];
 
-      const keyword = originalData.keyword || '星巴克';
+      const keyword = originalData.keyword || 'zhangjiang_demo_preset';
 
       const res = await fetch(`${API_BASE}/api/missions/replan`, {
         method: 'POST',
@@ -299,7 +309,7 @@ function App() {
             <h1>Map2Mission</h1>
             <span className="version-pill">v0.1.0</span>
           </div>
-          <p className="subtitle">大模型驱动的空间任务编排与重规划</p>
+          <p className="subtitle">张江科技园 3km 小尺度空间任务编排原型</p>
           <div className="status-row">
             <span className={`status-badge status-${statusLabel.toLowerCase()}`}>
               {statusLabel}
@@ -310,13 +320,15 @@ function App() {
 
         <section className="card">
           <div className="card-title">任务输入</div>
-          <label className="field-label">自然语言指令（LLM 提取 POI 关键词）</label>
+          <label className="field-label">
+            自然语言指令（LLM 仅提取 POI 关键词）
+          </label>
           <textarea
             className="prompt-input"
             value={textPrompt}
             onChange={(e) => setTextPrompt(e.target.value)}
             rows={3}
-            placeholder="例如：帮我找几家星巴克，我要去送快递"
+            placeholder="例如：帮我找张江科技园附近的星巴克，安排配送路线"
           />
           <div className="button-row">
             <button
@@ -324,14 +336,14 @@ function App() {
               onClick={handleAIPlan}
               disabled={loading || !textPrompt.trim()}
             >
-              {loading ? '解析计算中...' : 'AI 生成任务路线'}
+              {loading ? '解析计算中...' : 'AI 提取关键词并规划'}
             </button>
             <button
               className="btn btn-preset"
               onClick={handlePresetPlan}
               disabled={loading}
             >
-              预置演示场景
+              预置张江离线场景
             </button>
           </div>
         </section>
@@ -339,7 +351,7 @@ function App() {
         <section className="card">
           <div className="card-title">动态约束与重规划</div>
           <p className="hint-text">
-            在原始路线 35% 处注入临时封闭区（RESTRICTED），触发 A* 主辅路切换重规划。
+            在原始路线 35% 处注入临时封闭区（RESTRICTED），在主辅路仿真图上触发 A* 重规划。
           </p>
           <div className="button-row">
             <button
@@ -364,7 +376,7 @@ function App() {
             <span className="card-title">Mission Result</span>
             {isReplanned && (
               <span className="delta-chip">
-                Δ成本 {deltaCost >= 0 ? '+' : ''}
+                Δ模型成本 {deltaCost >= 0 ? '+' : ''}
                 {deltaCost.toFixed(1)} ({deltaPct >= 0 ? '+' : ''}
                 {deltaPct.toFixed(1)}%)
               </span>
@@ -373,17 +385,17 @@ function App() {
 
           <div className="metrics-grid">
             <div className="metric">
-              <div className="metric-label">总成本 total_cost</div>
+              <div className="metric-label">模型加权成本</div>
               <div className="metric-value">
                 {routeData ? routeData.total_cost.toFixed(1) : '--'}
               </div>
             </div>
             <div className="metric">
-              <div className="metric-label">路径长度</div>
+              <div className="metric-label">仿真路径长度</div>
               <div className="metric-value">{formatMeters(routeData?.distance_m)}</div>
             </div>
             <div className="metric">
-              <div className="metric-label">规划耗时</div>
+              <div className="metric-label">图构建与 A* 耗时</div>
               <div className="metric-value">
                 {routeData?.planning_time_ms !== undefined
                   ? `${routeData.planning_time_ms.toFixed(1)} ms`
@@ -391,7 +403,7 @@ function App() {
               </div>
             </div>
             <div className="metric">
-              <div className="metric-label">路径增量</div>
+              <div className="metric-label">重规划距离变化</div>
               <div className="metric-value">
                 {isReplanned
                   ? `${deltaDist >= 0 ? '+' : ''}${Math.round(deltaDist)} m`
@@ -400,12 +412,15 @@ function App() {
             </div>
           </div>
 
-          {(closedPolygon || (routeData?.constraint_summary && routeData.constraint_summary.length > 0)) && (
+          {(closedPolygon ||
+            (routeData?.constraint_summary && routeData.constraint_summary.length > 0)) && (
             <div className="constraint-row">
               <span className="mini-label">约束状态</span>
               <div className="chips">
                 {closedPolygon && (
-                  <span className="constraint-chip">RESTRICTED ×1（临时封路）</span>
+                  <span className="constraint-chip">
+                    RESTRICTED ×1（临时封闭区）
+                  </span>
                 )}
                 {routeData?.constraint_summary?.map((c, i) => (
                   <span key={i} className="constraint-chip">
@@ -426,7 +441,7 @@ function App() {
         </section>
 
         <section className="card legend-card">
-          <div className="card-title">图例与架构说明</div>
+          <div className="card-title">图例与边界说明</div>
           <div className="legend-list">
             <div className="legend-item">
               <span className="swatch swatch-original" /> 原始路线（重规划后保留虚线）
@@ -439,8 +454,8 @@ function App() {
             </div>
           </div>
           <p className="hint-text small">
-            LLM 仅负责意图与关键词提取；高德 Web API 提供真实 POI 与导航折线；A* + 五级约束 +
-            主辅路模型完成确定性规划与重规划。
+            范围：张江科技园及周边 3km。当前演示将首个检索 POI 作为起终点，其余作为访问点；
+            主路线来自高德驾车折线参考，平行辅路为简化仿真通道，非真实机器人步行路网。
           </p>
         </section>
       </aside>

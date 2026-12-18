@@ -2,7 +2,10 @@ import copy
 from backend.models.scenario import Scenario, Point, RoadNode, RoadEdge
 from backend.integrations.amap.client import AMapAdapter
 
-# 内存缓存：同一个 keyword 重规划时复用基础场景，减少高德波动与延迟
+# 张江科技园中心与 周围3 公里半径内的区域
+ZHANGJIANG_CENTER = (121.599, 31.204)
+ZHANGJIANG_RADIUS_M = 3000.0
+
 _SCENARIO_CACHE = {}
 
 
@@ -11,9 +14,17 @@ def build_scenario_from_amap(keyword: str, use_cache: bool = True) -> Scenario:
         return copy.deepcopy(_SCENARIO_CACHE[keyword])
 
     adapter = AMapAdapter()
-    pois = adapter.search_poi(keyword, limit=4)
+    pois = adapter.search_poi(
+        keyword,
+        city="上海",
+        limit=4,
+        center=ZHANGJIANG_CENTER,
+        radius_m=ZHANGJIANG_RADIUS_M,
+    )
     if len(pois) < 2:
-        raise ValueError(f"没有找到足够的 '{keyword}' 相关地点，请换个词")
+        raise ValueError(
+            f"在张江科技园方圆 {int(ZHANGJIANG_RADIUS_M / 1000)} 公里内未找到足够的 '{keyword}' 相关地点"
+        )
 
     base_poi = pois[0]
     delivery_pois = pois[1:]
@@ -23,7 +34,7 @@ def build_scenario_from_amap(keyword: str, use_cache: bool = True) -> Scenario:
 
     base_point = Point(
         id="base-001",
-        name=f"起点: {base_poi['name']}",
+        name=f"演示起点 / 返回点: {base_poi['name']}",
         lng=base_poi["lng"],
         lat=base_poi["lat"],
         node_id="n_base",
@@ -32,19 +43,19 @@ def build_scenario_from_amap(keyword: str, use_cache: bool = True) -> Scenario:
 
     delivery_points = []
     for i, p in enumerate(delivery_pois):
-        node_id = f"n_dp{i+1}"
+        node_id = f"n_dp{i + 1}"
         road_nodes.append(RoadNode(id=node_id, lng=p["lng"], lat=p["lat"]))
         delivery_points.append(
             Point(
-                id=f"dp-{i+1:03}",
-                name=p["name"],
+                id=f"dp-{i + 1:03}",
+                name=f"配送访问点 {i + 1}: {p['name']}",
                 lng=p["lng"],
                 lat=p["lat"],
                 node_id=node_id,
             )
         )
 
-    # 真实轨迹 + 主辅路双线模型
+    # 主路线来自高德真实导航折线参考；辅路为简化仿真平行通道
     sequence = [base_point] + delivery_points + [base_point]
 
     for i in range(len(sequence) - 1):
@@ -63,7 +74,7 @@ def build_scenario_from_amap(keyword: str, use_cache: bool = True) -> Scenario:
 
         main_nids = []
         offset_nids = []
-        offset_dist = 0.0004  # 辅路偏移约 40m
+        offset_dist = 0.00035  # 约 35m，仿真平行辅路偏移
 
         for j, (lng, lat) in enumerate(coords):
             main_nid = f"m_{i}_{j}"
@@ -90,27 +101,22 @@ def build_scenario_from_amap(keyword: str, use_cache: bool = True) -> Scenario:
             road_nodes.append(RoadNode(id=off_nid, lng=off_lng, lat=off_lat))
             offset_nids.append(off_nid)
 
-        # 主路连接
         for j in range(len(main_nids) - 1):
             road_edges.append(RoadEdge(from_node=main_nids[j], to_node=main_nids[j + 1]))
 
-        # 辅路连接
         for j in range(len(offset_nids) - 1):
             road_edges.append(RoadEdge(from_node=offset_nids[j], to_node=offset_nids[j + 1]))
 
-        # 主辅路横向连接（梯子）
         for j in range(len(main_nids)):
             road_edges.append(RoadEdge(from_node=main_nids[j], to_node=offset_nids[j]))
 
-        # 起点接入主/辅路
         road_edges.append(RoadEdge(from_node=p1.node_id, to_node=main_nids[0]))
         road_edges.append(RoadEdge(from_node=p1.node_id, to_node=offset_nids[0]))
 
-        # 终点接入主/辅路
         road_edges.append(RoadEdge(from_node=main_nids[-1], to_node=p2.node_id))
         road_edges.append(RoadEdge(from_node=offset_nids[-1], to_node=p2.node_id))
 
-    # 初始风险区（演示 RISK 约束）
+    # 初始 RISK 风险区（演示约束成本）
     mid_lng = (base_point.lng + delivery_points[0].lng) / 2
     mid_lat = (base_point.lat + delivery_points[0].lat) / 2
     constraints = [
@@ -118,17 +124,17 @@ def build_scenario_from_amap(keyword: str, use_cache: bool = True) -> Scenario:
             "id": "c-risk",
             "type": "RISK",
             "polygon": [
-                [mid_lng - 0.0002, mid_lat - 0.0002],
-                [mid_lng + 0.0002, mid_lat - 0.0002],
-                [mid_lng + 0.0002, mid_lat + 0.0002],
-                [mid_lng - 0.0002, mid_lat + 0.0002],
+                [mid_lng - 0.00015, mid_lat - 0.00015],
+                [mid_lng + 0.00015, mid_lat - 0.00015],
+                [mid_lng + 0.00015, mid_lat + 0.00015],
+                [mid_lng - 0.00015, mid_lat + 0.00015],
             ],
         }
     ]
 
     scenario = Scenario(
         id="dynamic_amap",
-        name=f"动态生成场景: {keyword}",
+        name=f"张江科技园 3km 动态场景: {keyword}",
         base=base_point,
         delivery_points=delivery_points,
         road_nodes=road_nodes,

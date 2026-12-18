@@ -351,7 +351,7 @@ function App() {
         <section className="card">
           <div className="card-title">动态约束与重规划</div>
           <p className="hint-text">
-            在原始路线 35% 处注入临时封闭区（RESTRICTED），在主辅路仿真图上触发 A* 重规划。
+            在原始路线 35% 处注入临时封闭区（RESTRICTED）。
           </p>
           <div className="button-row">
             <button
@@ -455,7 +455,7 @@ function App() {
           </div>
           <p className="hint-text small">
             范围：张江科技园及周边 3km区域。当前演示将首个检索 POI 作为起终点，其余作为访问点；
-            主路线来自高德驾车折线参考，平行辅路为简化仿真通道，非真实机器人行进路网。
+            主路线来自高德驾车折线参考，非真实机器人行进路网。
           </p>
         </section>
       </aside>

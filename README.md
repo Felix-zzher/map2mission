@@ -4,13 +4,14 @@
 
 Map2Mission 是一个面向园区配送任务的空间路径规划原型。它把地点检索、局部道路图、任务访问顺序和临时通行约束放在同一条流程里：先生成一条基准路线，再人为设置封闭区域，观察规划器能否在现有图网络中找到不经过该区域的替代路线。
 
-- 在线演示：<https://map2mission.onrender.com/>
+## 🌐在线体验
+- 演示链接：<https://map2mission.onrender.com/>
 - 代码仓库：<https://github.com/Felix-zzher/map2mission>
 - 当前演示区域：上海张江科技园附近的局部范围
 
 > 这是一个软件原型和算法演示项目，不是可直接部署到真实无人配送车上的导航系统。当前路网来自高德驾车导航折线采样，不包含完整的人行道、非机动车道、单行线和机器人通行权限信息。
 
-## 项目做什么
+## 💡项目亮点
 
 当前版本主要展示三个相互衔接的功能。
 
@@ -20,7 +21,7 @@ Map2Mission 是一个面向园区配送任务的空间路径规划原型。它�
 
 如果只是想稳定体验规划和封路流程，可以选择“预置离线场景”。该模式读取仓库中的本地 JSON，不需要调用高德 Web 服务或 DeepSeek。不过，当前地图画面仍通过高德 JS API 加载，因此网页地图显示本身仍需要网络和有效的 JS API 配置。
 
-## 当前数据与路网构建
+## 🚘当前数据与路网构建
 
 仓库中的张江预置道路图由 `scripts/build_zhangjiang_real_roads.py` 生成。脚本在张江中心附近设置了 11 个采样路点，针对路点组合请求高德驾车路径折线，并使用两种路径策略获取道路形状参考。随后按不超过约 15 米的间隔加密折线，将距离不超过 12 米的采样点合并为图节点，最后保留最大连通分量并写入 `backend/data/scenarios/zhangjiang_road_graph.json`。
 
@@ -28,7 +29,7 @@ Map2Mission 是一个面向园区配送任务的空间路径规划原型。它�
 
 POI 搜索以 `(121.599, 31.204)` 为中心进行 3 公里范围过滤，城市参数为上海，并启用 `citylimit`。POI 会按与中心点的距离排序；动态场景取排序后的首个有效 POI 作为演示起点，其余有效 POI 作为访问点。若 POI 到最近路网节点的距离超过 150 米，该 POI 会被过滤；有效点不足时，系统返回提示而不是强行吸附。
 
-## 规划与约束
+## 📝规划与约束
 
 路网由节点和边组成。每条边的基础权重按相邻节点坐标估算距离，再根据边与约束区域的空间关系调整：
 
@@ -42,7 +43,7 @@ POI 搜索以 `(121.599, 31.204)` 为中心进行 3 公里范围过滤，城市�
 
 目前页面中的“模型加权成本”是图搜索使用的累计权重，不代表货币成本、实际能耗或真实行驶时间；“仿真路径长度”按路线几何坐标估算；“图构建与 A* 耗时”不包括外部 POI 检索和 LLM 请求耗时。
 
-## 技术组成
+## 🧩技术组成
 
 - **前端**：React 19、TypeScript、Vite、高德地图 JS API
 - **后端**：Python、FastAPI、Pydantic
@@ -52,7 +53,7 @@ POI 搜索以 `(121.599, 31.204)` 为中心进行 3 公里范围过滤，城市�
 
 前后端通过 FastAPI 接口交互。规划算法在后端执行，前端负责输入、地图显示和路线结果呈现。
 
-## 本地运行
+## ✅本地运行
 
 ### 运行环境
 
@@ -68,7 +69,7 @@ POI 搜索以 `(121.599, 31.204)` 为中心进行 3 公里范围过滤，城市�
 python -m venv .venv
 
 # Windows PowerShell
-.\\.venv\\Scripts\\Activate.ps1
+.\.venv\Scripts\Activate.ps1
 
 # macOS / Linux
 source .venv/bin/activate
@@ -164,12 +165,12 @@ npm run build
 | `GET` | `/api/missions/preset_plan` | 读取本地张江预置场景并规划 |
 | `POST` | `/api/missions/replan` | 加入临时封闭多边形后重新规划 |
 
-## 目前的边界
+## 不足与展望
 
-Map2Mission 关注的是空间图上的任务级路径规划和约束变化演示。当前版本仍有明确限制：
+Map2Mission 关注的是空间图上的任务级路径规划和约束变化演示。当前版本仍有明确限制，下列各项将在未来加以完善：
 
 - 路网由高德**驾车**导航折线采样构建，并非面向配送机器人的步行或骑行网络；图使用无向 `Graph`，没有完整表达单行方向、转向限制和道路设施属性。
-- 采样路点和折线构成的是张江附近的局部路网骨架，不代表完整覆盖张江所有道路。节点合并、折线采样和最大连通分量筛选也可能改变局部拓扑。
+- 采样路点和折线构成的是上述划定区域内的局部路网骨架，不代表完整覆盖张江地区所有道路。节点合并、折线采样和最大连通分量筛选也可能改变局部拓扑。
 - 多站点访问顺序由输入场景给定，A* 只求解相邻访问点之间的路径，不负责 TSP/VRP 意义上的全局访问顺序优化。
 - 临时封闭测试从演示任务起点重新计算整条任务路线，不包含机器人实时定位、当前速度、剩余任务状态或真实运动控制。
 - 当前没有真实机器人试运行，也没有对通行合法性、避障安全性或配送效率作实地验证。
@@ -181,12 +182,3 @@ Map2Mission 关注的是空间图上的任务级路径规划和约束变化演�
 - 高德开放平台 Web 服务：用于 POI 关键词检索，以及生成当前预置路网时获取驾车路径折线参考。相关使用应遵守高德开放平台的服务协议和数据使用规则。
 - 本地场景文件：`backend/data/scenarios/zhangjiang_demo.json` 与 `backend/data/scenarios/zhangjiang_road_graph.json`。
 - 路网生成脚本：`scripts/build_zhangjiang_real_roads.py`。
-
-当前仓库没有声明统一的 MIT 许可证；README 不将高德返回或衍生数据视为可任意再分发的开放数据。使用、保存或对外发布第三方服务数据前，应先核对对应平台的授权范围。
-
-## 参考文档
-
-- [高德地图 Web 服务 API：搜索 POI](https://lbs.amap.com/api/webservice/guide/api-advanced/search)
-- [高德地图 Web 服务 API：路径规划](https://lbs.amap.com/api/webservice/guide/api/direction)
-- [NetworkX：`astar_path`](https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.shortest_paths.astar.astar_path.html)
-- [Shapely：`intersects`](https://shapely.readthedocs.io/en/stable/reference/shapely.intersects.html)

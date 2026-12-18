@@ -227,7 +227,7 @@ function App() {
       const len = originalData.geometry.length;
       const idx = Math.max(1, Math.min(len - 2, Math.floor(len * 0.35)));
       const center = originalData.geometry[idx];
-      const delta = 0.00015;
+      const delta = 0.00009;
 
       const polygon = [
         [center[0] - delta, center[1] - delta],

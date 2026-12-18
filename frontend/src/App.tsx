@@ -91,7 +91,7 @@ function App() {
     map.add(routeLine);
     overlays.push(routeLine);
 
-    // 3. 封闭区域红框（更醒目 + 标签）
+    // 3. 封闭区域（红框）
     if (polygon && polygon.length > 2) {
       const closedArea = new window.AMap.Polygon({
         path: polygon,
@@ -203,7 +203,7 @@ function App() {
         throw new Error(errData.detail || '预置场景请求失败');
       }
       const data: RouteData = await res.json();
-      setTextPrompt('张江科技园本地预置配送任务（离线）');
+      setTextPrompt('本地预置配送任务（离线）');
       setPlannedState(data);
     } catch (error: any) {
       alert(`预置场景失败: ${error.message}`);
@@ -343,7 +343,7 @@ function App() {
               onClick={handlePresetPlan}
               disabled={loading}
             >
-              预置张江离线场景
+              预置离线场景
             </button>
           </div>
         </section>
@@ -454,8 +454,8 @@ function App() {
             </div>
           </div>
           <p className="hint-text small">
-            范围：张江科技园及周边 3km。当前演示将首个检索 POI 作为起终点，其余作为访问点；
-            主路线来自高德驾车折线参考，平行辅路为简化仿真通道，非真实机器人步行路网。
+            范围：张江科技园及周边 3km区域。当前演示将首个检索 POI 作为起终点，其余作为访问点；
+            主路线来自高德驾车折线参考，平行辅路为简化仿真通道，非真实机器人行进路网。
           </p>
         </section>
       </aside>

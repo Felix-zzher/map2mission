@@ -5,3 +5,4 @@ networkx
 shapely
 httpx
 python-dotenv
+pytest
